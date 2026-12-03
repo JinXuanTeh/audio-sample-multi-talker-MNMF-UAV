@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Audio samples: multi-talker speech enhancement on UAVs</title>
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <style>
+    :root{
+      color-scheme: light;
+      --bg:#f6f5f9; --card:#ffffff; --fg:#1f2430; --muted:#667085; --rule:#e4e2ec;
+      --accent:#7e3b88; --accent-soft:#f3e9f5; --navy:#235789; --play:#ffffff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);line-height:1.55;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+    .wrap{max-width:1000px;margin:40px auto;padding:32px;background:var(--card);border-radius:16px;box-shadow:0 10px 30px rgba(31,36,48,.07)}
+    .eyebrow{margin:0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+    h1{margin:.2rem 0 .6rem;font-size:1.65rem;line-height:1.25;font-weight:650}
+    .authors{margin:0;color:#3b4252;font-size:.95rem}
+    .affil{margin:0;color:var(--muted);font-size:.88rem}
+    .lead{margin:1rem 0 0;color:#3b4252;max-width:70ch}
+
+    /* scenario tabs */
+    .bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.6rem;margin:1.6rem 0 1.2rem}
+    .tabs{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+    .tabs .cap{font-size:.85rem;color:var(--muted);margin-right:.1rem}
+    .tab{font:inherit;cursor:pointer;border:1px solid var(--rule);background:#fff;color:var(--fg);border-radius:999px;padding:.45rem .95rem;font-size:.92rem}
+    .tab:hover{border-color:var(--accent)}
+    .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+
+    /* stage: scene and methods */
+    .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:start}
+    .panel h2{margin:0 0 .15rem;font-size:1rem;font-weight:650}
+    .panel .hint{margin:0 0 .6rem;color:var(--muted);font-size:.88rem}
+    svg.scene{width:100%;height:auto;display:block;background:#fbfafd;border:1px solid var(--rule);border-radius:12px}
+    .talker{cursor:pointer}
+    .talker:hover circle.dot{stroke:var(--accent);stroke-width:2}
+    .talker:focus{outline:none}
+    .talker:focus-visible circle.dot{stroke:var(--navy);stroke-width:3}
+    .talker circle.dot{fill:#fff;stroke:#9aa1b2;stroke-width:1.5;transition:fill .12s,stroke .12s}
+    .talker text{font-size:11px;fill:#3b4252;text-anchor:middle;dominant-baseline:central;pointer-events:none;font-weight:600}
+    .talker.sel circle.dot{fill:var(--accent);stroke:var(--accent)}
+    .talker.sel text{fill:#fff}
+    .talker circle.ring{fill:none;stroke:var(--accent);stroke-width:2;opacity:0}
+    .playing .talker.sel circle.ring{animation:pulse 1.4s ease-out infinite}
+    @keyframes pulse{0%{r:17px;opacity:.55}100%{r:30px;opacity:0}}
+    @media (prefers-reduced-motion:reduce){.playing .talker.sel circle.ring{animation:none}}
+    .scene .guide{fill:none;stroke:#c9c6d6;stroke-width:1;stroke-dasharray:3 4}
+    .scene .lbl{font-size:10.5px;fill:var(--muted)}
+
+    /* method list */
+    .mhead,.mrow{display:grid;grid-template-columns:1.6rem minmax(0,1fr) 4.6rem 3.4rem;gap:.5rem;align-items:center}
+    .mhead{font-size:.75rem;color:var(--muted);padding:0 .7rem .25rem;text-transform:uppercase;letter-spacing:.04em}
+    .mhead span:nth-child(n+3),.mrow .num{text-align:right;font-variant-numeric:tabular-nums}
+    .group{margin:.55rem 0 .2rem;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-left:.7rem}
+    .mrow{width:100%;font:inherit;text-align:left;cursor:pointer;background:#fff;color:var(--fg);border:1px solid var(--rule);border-radius:10px;padding:.5rem .7rem;margin-bottom:.3rem}
+    .mrow:hover{border-color:var(--accent)}
+    .mrow[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+    .mrow .key{font-size:.72rem;color:var(--muted);border:1px solid var(--rule);border-radius:5px;text-align:center;line-height:1.3rem;height:1.4rem}
+    .mrow .name{font-weight:600;font-size:.95rem}
+    .mrow .sub{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+    .mrow .num{font-size:.9rem}
+    .mrow .num.best{font-weight:700;color:var(--accent)}
+    .mnote{margin:.4rem 0 0;font-size:.8rem;color:var(--muted)}
+
+    /* player */
+    .player{margin-top:22px;border:1px solid var(--rule);border-radius:12px;padding:14px 16px 12px;background:#fbfafd}
+    .transport{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+    #play{width:48px;height:48px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:1.15rem;cursor:pointer;flex:none}
+    #play:hover{filter:brightness(1.1)}
+    #play:disabled{opacity:.5;cursor:default}
+    .now{flex:1;min-width:12rem}
+    .now b{display:block;font-size:1rem}
+    .now span{color:var(--muted);font-size:.88rem}
+    .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem}
+    .specwrap{display:grid;grid-template-columns:2.4rem minmax(0,1fr);gap:0 .4rem;margin-top:12px}
+    .yaxis{position:relative;font-size:.72rem;color:var(--muted)}
+    .yaxis span{position:absolute;right:0;transform:translateY(-50%)}
+    .spec{position:relative;height:190px;border-radius:6px;overflow:hidden;cursor:pointer;background:#000004;touch-action:none}
+    .spec img{width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none}
+    #head{position:absolute;top:0;bottom:0;width:2px;background:var(--play);box-shadow:0 0 3px rgba(0,0,0,.8);left:0;pointer-events:none}
+    .xaxis{grid-column:2;display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:2px}
+    .keys{margin:.6rem 0 0;font-size:.8rem;color:var(--muted)}
+    kbd{font:inherit;font-size:.75rem;border:1px solid var(--rule);border-radius:4px;padding:0 .3rem;background:#fff}
+
+    .notes{margin-top:24px;font-size:.88rem;color:#3b4252}
+    .notes h2{font-size:.95rem;margin:0 0 .3rem}
+    .notes ul{margin:.2rem 0 0 1.1rem;padding:0}
+    .notes li{margin:.2rem 0}
+
+    @media (max-width:760px){
+      .wrap{margin:0;border-radius:0;padding:18px 16px}
+      .stage{grid-template-columns:1fr;gap:18px}
+      h1{font-size:1.3rem}
+      .spec{height:140px}
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap" id="app">
+    <header>
+      <p class="eyebrow">Audio samples</p>
+      <h1>Prior-Informed Multichannel Nonnegative Matrix Factorisation for Multi-Talker Speech Enhancement on Unmanned Aerial Vehicles</h1>
+      <p class="authors">Jin Xuan Teh, Michael Kingan &amp; Yusuke Hioka</p>
+      <p class="affil">Acoustics &amp; Vibration Research Centre, University of Auckland, New Zealand</p>
+      <p class="lead">Several people speak at the same time while a microphone array on a hovering UAV records them under its own rotor noise. Pick a talker and a method to listen.</p>
+    </header>
+
+    <div class="bar">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Number of talkers"></div>
+      <div class="tabs" id="snrs" role="tablist" aria-label="Input SNR"></div>
+    </div>
+
+    <section class="stage">
+      <div class="panel">
+        <h2>Pick a talker</h2>
+        <p class="hint" id="scenehint"></p>
+        <svg class="scene" id="scene" viewBox="0 0 400 262" role="group" aria-label="Top view of the UAV and the talkers"></svg>
+      </div>
+      <div class="panel">
+        <h2>Pick a method</h2>
+        <p class="hint" id="scorehint"></p>
+        <div class="mhead"><span></span><span></span><span>SDR (dB)</span><span>STOI</span></div>
+        <div id="methods"></div>
+        <p class="mnote"><sup>†</sup> Also given the talkers’ directions and the ego-noise recording here.<br>Bold: best of the methods.</p>
+      </div>
+    </section>
+
+    <section class="player" aria-label="Player">
+      <div class="transport">
+        <button id="play" aria-label="Play">▶</button>
+        <div class="now"><b id="nowm"></b><span id="nowt"></span></div>
+        <span class="time" id="time">0:00 / 0:10</span>
+      </div>
+      <div class="specwrap">
+        <div class="yaxis"><span style="top:0;transform:none">8 kHz</span><span style="top:50%">4</span><span style="top:100%;transform:translateY(-100%)">0</span></div>
+        <div class="spec" id="spec" aria-label="Spectrogram of the selected signal; click to seek">
+          <img id="specimg" alt="">
+          <div id="head"></div>
+        </div>
+        <div class="xaxis"><span>0 s</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10 s</span></div>
+      </div>
+      <p class="keys"><kbd>Space</kbd> play or pause · <kbd>1</kbd>–<kbd>8</kbd> play a method · click the spectrogram to jump</p>
+    </section>
+
+    <section class="notes">
+      <h2>About these samples</h2>
+      <ul>
+        <li>Each mixture is a 10 s clip from the test set of the paper: speech convolved with impulse responses measured 3 m from the array, plus ego-noise recorded on a hovering UAV. Every talker is at the stated input SNR at microphone 1.</li>
+        <li>At −10 dB, each clip is one of the 12 test mixtures with that number of talkers. It was chosen by ear for sentences that are easy to follow. At −20 dB, the same clip is mixed again with the ego-noise 10 dB stronger.</li>
+        <li>The scores are averages over the 12 test mixtures with that number of talkers and input SNR, as in the paper.</li>
+        <li>Every method is given the talkers’ directions and a separate recording of the ego-noise, and gives one output per talker. This includes MAP-FCA and RC-FastMNMF.</li>
+        <li>All files are scaled to the same level for listening, and all spectrograms share one colour scale (brighter is louder). Headphones are recommended.</li>
+        <li>MAP-FCA: full-rank spatial covariance analysis with maximum a posteriori updates. RC-FastMNMF: rank-constrained FastMNMF. TF-MWF: time–frequency multichannel Wiener filter. NCM-LCMV: linearly constrained minimum variance beamformer using the prior noise covariance matrix. DFN3: DeepFilterNet3. SDR: signal-to-distortion ratio. STOI: short-time objective intelligibility.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    // Mixtures and scores: generated by build_audio_site.py from the stored test-set results
+    const MIXTURES = [
+  {
+    "key": "3talkers_-10dB",
+    "mixture": "V2EC_N03_SNR-10_UAV4",
+    "talkers": 3,
+    "snr": -10,
+    "azimuths": [
+      -60,
+      0,
+      60
+    ],
+    "target": 1,
+    "averaged_over": 12,
+    "test_mixture": true,
+    "scores": {
+      "input": {
+        "SDR": -10.63,
+        "STOI": 0.458
+      },
+      "proposed": {
+        "SDR": 12.13,
+        "STOI": 0.891
+      },
+      "dfn3": {
+        "SDR": 13.87,
+        "STOI": 0.912
+      },
+      "mapfca": {
+        "SDR": 9.11,
+        "STOI": 0.811
+      },
+      "rc": {
+        "SDR": 10.33,
+        "STOI": 0.885
+      },
+      "tfmwf": {
+        "SDR": 5.62,
+        "STOI": 0.754
+      },
+      "lcmvpf": {
+        "SDR": 0.26,
+        "STOI": 0.841
+      }
+    }
+  },
+  {
+    "key": "5talkers_-10dB",
+    "mixture": "V2E_N05_SNR-10_UAV3",
+    "talkers": 5,
+    "snr": -10,
+    "azimuths": [
+      -60,
+      -30,
+      0,
+      30,
+      60
+    ],
+    "target": 2,
+    "averaged_over": 12,
+    "test_mixture": true,
+    "scores": {
+      "input": {
+        "SDR": -11.26,
+        "STOI": 0.438
+      },
+      "proposed": {
+        "SDR": 5.61,
+        "STOI": 0.78
+      },
+      "dfn3": {
+        "SDR": 8.18,
+        "STOI": 0.815
+      },
+      "mapfca": {
+        "SDR": 3.06,
+        "STOI": 0.681
+      },
+      "rc": {
+        "SDR": 3.05,
+        "STOI": 0.724
+      },
+      "tfmwf": {
+        "SDR": 2.08,
+        "STOI": 0.667
+      },
+      "lcmvpf": {
+        "SDR": -1.58,
+        "STOI": 0.686
+      }
+    }
+  },
+  {
+    "key": "9talkers_-10dB",
+    "mixture": "V2EB_N09_SNR-10_UAV4",
+    "talkers": 9,
+    "snr": -10,
+    "azimuths": [
+      -60,
+      -45,
+      -30,
+      -15,
+      0,
+      15,
+      30,
+      45,
+      60
+    ],
+    "target": 4,
+    "averaged_over": 12,
+    "test_mixture": true,
+    "scores": {
+      "input": {
+        "SDR": -12.31,
+        "STOI": 0.406
+      },
+      "proposed": {
+        "SDR": 0.21,
+        "STOI": 0.614
+      },
+      "dfn3": {
+        "SDR": 2.31,
+        "STOI": 0.639
+      },
+      "mapfca": {
+        "SDR": -2.15,
+        "STOI": 0.551
+      },
+      "rc": {
+        "SDR": -6.01,
+        "STOI": 0.514
+      },
+      "tfmwf": {
+        "SDR": -3.21,
+        "STOI": 0.55
+      },
+      "lcmvpf": {
+        "SDR": -5.38,
+        "STOI": 0.55
+      }
+    }
+  },
+  {
+    "key": "3talkers_-20dB",
+    "mixture": "V2ECR_N03_SNR-20_UAV4",
+    "talkers": 3,
+    "snr": -20,
+    "azimuths": [
+      -60,
+      0,
+      60
+    ],
+    "target": 1,
+    "averaged_over": 12,
+    "test_mixture": false,
+    "scores": {
+      "input": {
+        "SDR": -19.03,
+        "STOI": 0.375
+      },
+      "proposed": {
+        "SDR": 7.73,
+        "STOI": 0.811
+      },
+      "dfn3": {
+        "SDR": 10.27,
+        "STOI": 0.836
+      },
+      "mapfca": {
+        "SDR": 5.66,
+        "STOI": 0.751
+      },
+      "rc": {
+        "SDR": 0.23,
+        "STOI": 0.716
+      },
+      "tfmwf": {
+        "SDR": -3.45,
+        "STOI": 0.59
+      },
+      "lcmvpf": {
+        "SDR": -9.57,
+        "STOI": 0.717
+      }
+    }
+  },
+  {
+    "key": "5talkers_-20dB",
+    "mixture": "V2ER_N05_SNR-20_UAV3",
+    "talkers": 5,
+    "snr": -20,
+    "azimuths": [
+      -60,
+      -30,
+      0,
+      30,
+      60
+    ],
+    "target": 2,
+    "averaged_over": 12,
+    "test_mixture": false,
+    "scores": {
+      "input": {
+        "SDR": -19.05,
+        "STOI": 0.379
+      },
+      "proposed": {
+        "SDR": 3.59,
+        "STOI": 0.694
+      },
+      "dfn3": {
+        "SDR": 5.67,
+        "STOI": 0.718
+      },
+      "mapfca": {
+        "SDR": 1.04,
+        "STOI": 0.632
+      },
+      "rc": {
+        "SDR": -4.41,
+        "STOI": 0.568
+      },
+      "tfmwf": {
+        "SDR": -4.34,
+        "STOI": 0.52
+      },
+      "lcmvpf": {
+        "SDR": -9.07,
+        "STOI": 0.591
+      }
+    }
+  },
+  {
+    "key": "9talkers_-20dB",
+    "mixture": "V2EBR_N09_SNR-20_UAV4",
+    "talkers": 9,
+    "snr": -20,
+    "azimuths": [
+      -60,
+      -45,
+      -30,
+      -15,
+      0,
+      15,
+      30,
+      45,
+      60
+    ],
+    "target": 4,
+    "averaged_over": 12,
+    "test_mixture": false,
+    "scores": {
+      "input": {
+        "SDR": -19.11,
+        "STOI": 0.368
+      },
+      "proposed": {
+        "SDR": -1.29,
+        "STOI": 0.549
+      },
+      "dfn3": {
+        "SDR": 0.55,
+        "STOI": 0.546
+      },
+      "mapfca": {
+        "SDR": -3.41,
+        "STOI": 0.515
+      },
+      "rc": {
+        "SDR": -11.52,
+        "STOI": 0.438
+      },
+      "tfmwf": {
+        "SDR": -6.92,
+        "STOI": 0.456
+      },
+      "lcmvpf": {
+        "SDR": -11.9,
+        "STOI": 0.495
+      }
+    }
+  }
+];
+    const BASE = "audio";   // folder next to this file: audio/<mixture>/<method>.wav and .webp spectrograms; <method> is input or t<q>_<id> for talker q
+
+    const METHODS = [
+      { id: "input",    label: "Input",                 sub: "Microphone 1, unprocessed",           group: "Unprocessed" },
+      { id: "proposed", label: "Proposed",              sub: "",                                    group: "Proposed method" },
+      { id: "dfn3",     label: "Proposed + DFN3 speech powers", sub: "Extension with a pretrained network" },
+      { id: "mapfca",   label: "MAP-FCA",               sub: "",                                    group: "Compared methods", informed: true },
+      { id: "rc",       label: "RC-FastMNMF",           sub: "", informed: true },
+      { id: "tfmwf",    label: "TF-MWF",                sub: "" },
+      { id: "lcmvpf",   label: "NCM-LCMV + postfilter", sub: "" },
+      { id: "clean",    label: "Clean speech",          sub: "The selected talker alone", group: "Reference" }
+    ];
+    const SCORED = ["proposed", "dfn3", "mapfca", "rc", "tfmwf", "lcmvpf"];
+
+    const $ = id => document.getElementById(id);
+    const COUNTS = [...new Set(MIXTURES.map(m => m.talkers))], SNRS = [...new Set(MIXTURES.map(m => m.snr))];
+    const find = (talkers, snr) => MIXTURES.findIndex(m => m.talkers === talkers && m.snr === snr);
+    const START = find(3, -20) >= 0 ? find(3, -20) : 0;      // the page opens on three talkers at -20 dB
+    const state = { mix: START, talker: MIXTURES[START].target, method: 1 };
+    const cache = new Map();          // url -> HTMLAudioElement
+    let cur = null;                   // the element that is playing or would play
+
+    const minus = v => (v < 0 ? "−" : "") + Math.abs(v);
+    const fmtAz = a => (a > 0 ? "+" : a < 0 ? "−" : "") + Math.abs(a) + "°";
+    const stem = (mix, talker, id) => `${BASE}/${encodeURIComponent(mix.key)}/` + (id === "input" ? "input" : `t${talker + 1}_${id}`);
+    function audioFor(mix, talker, id){
+      const url = stem(mix, talker, id) + ".wav";
+      if(!cache.has(url)){
+        const a = new Audio(); a.preload = "auto"; a.src = url;
+        a.addEventListener("ended", () => { if(a === cur){ a.currentTime = 0; render(); } });   // no loop: back to the start, stopped
+        cache.set(url, a);
+      }
+      return cache.get(url);
+    }
+    const playing = () => !!cur && !cur.paused && !cur.ended;
+
+    // Choose the signal of the current mixture, talker and method. It always starts from the beginning; with play = true it starts playing.
+    function select(play){
+      const mix = MIXTURES[state.mix], next = audioFor(mix, state.talker, METHODS[state.method].id);
+      METHODS.forEach(m => audioFor(mix, state.talker, m.id));          // preload the other methods for this talker
+      if(cur && cur !== next) cur.pause();
+      cur = next;
+      if(cur.readyState >= 1) cur.currentTime = 0;
+      if(play) cur.play().catch(() => {}); else cur.pause();
+      render();
+    }
+    function toggle(){
+      if(!cur) return;
+      if(playing()) cur.pause(); else cur.play().catch(() => {});
+      render();
+    }
+    function seek(frac){ if(cur && cur.readyState >= 1){ cur.currentTime = Math.max(0, Math.min(0.999, frac)) * (cur.duration || 10); } }
+
+    // —— drawing ——
+    // Two rows of pills: number of talkers and input SNR. A change keeps the talker's angle and the method, and stops playback.
+    function goTo(talkers, snr){
+      const az = MIXTURES[state.mix].azimuths[state.talker], i = find(talkers, snr), k = MIXTURES[i].azimuths.indexOf(az);
+      state.mix = i; state.talker = k >= 0 ? k : MIXTURES[i].target;
+      buildScene(); buildMethods(); select(false);
+    }
+    function buildTabs(){
+      const pills = (box, cap, items, label, pick) => {
+        box.innerHTML = `<span class="cap">${cap}</span>`;
+        items.forEach(v => {
+          const b = document.createElement("button");
+          b.className = "tab"; b.setAttribute("role", "tab"); b.dataset.v = v; b.textContent = label(v);
+          b.addEventListener("click", () => pick(v));
+          box.appendChild(b);
+        });
+      };
+      pills($("tabs"), "Talkers", COUNTS, v => `${v}`, v => goTo(v, MIXTURES[state.mix].snr));
+      pills($("snrs"), "Input SNR", SNRS, v => `${minus(v)} dB`, v => goTo(MIXTURES[state.mix].talkers, v));
+    }
+    function buildScene(){
+      const mix = MIXTURES[state.mix], cx = 200, cy = 226, R = 172, rad = d => d * Math.PI / 180;
+      const pt = (a, r) => [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))];
+      const [ax0, ay0] = pt(-70, R), [ax1, ay1] = pt(70, R);
+      let s = `<path class="guide" d="M${ax0.toFixed(1)} ${ay0.toFixed(1)} A${R} ${R} 0 0 1 ${ax1.toFixed(1)} ${ay1.toFixed(1)}"/>`;
+      // UAV: body, arms and rotors
+      s += `<g stroke="#4a5063" stroke-width="2" fill="none"><line x1="${cx - 15}" y1="${cy - 11}" x2="${cx + 15}" y2="${cy + 11}"/><line x1="${cx - 15}" y1="${cy + 11}" x2="${cx + 15}" y2="${cy - 11}"/></g>`;
+      for(const [dx, dy] of [[-15, -11], [15, -11], [-15, 11], [15, 11]]) s += `<circle cx="${cx + dx}" cy="${cy + dy}" r="7.5" fill="#fff" stroke="#4a5063" stroke-width="1.5"/>`;
+      s += `<rect x="${cx - 6}" y="${cy - 6}" width="12" height="12" rx="3" fill="#4a5063"/>`;
+      s += `<text class="lbl" x="${cx}" y="${cy + 31}" text-anchor="middle">UAV with microphone array</text>`;
+      mix.azimuths.forEach((a, q) => {
+        const [x, y] = pt(a, R);
+        s += `<g class="talker" data-q="${q}" tabindex="0" role="button" aria-label="Talker at ${fmtAz(a)}">` +
+             `<circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17"/><circle class="dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17"/>` +
+             `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${fmtAz(a)}</text></g>`;
+      });
+      $("scene").innerHTML = s;
+      $("scene").querySelectorAll(".talker").forEach(g => {
+        const pick = () => { state.talker = +g.dataset.q; select(true); };
+        g.addEventListener("click", pick);
+        g.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); e.stopPropagation(); pick(); } });
+      });
+      $("scenehint").textContent = `All ${mix.talkers} talkers speak at the same time, each ${Math.abs(mix.snr)} dB below the ego-noise. Pick the one to listen to.`;
+      $("scorehint").textContent = `Scores are averages over the ${mix.averaged_over} test mixtures with ${mix.talkers} talkers at ${minus(mix.snr)} dB.`;
+    }
+    function buildMethods(){
+      const mix = MIXTURES[state.mix], box = $("methods"); box.innerHTML = "";
+      const best = k => Math.max(...SCORED.map(id => mix.scores[id][k]));
+      METHODS.forEach((m, i) => {
+        if(m.group){ const g = document.createElement("div"); g.className = "group"; g.textContent = m.group; box.appendChild(g); }
+        const sc = mix.scores[m.id], b = document.createElement("button");
+        b.className = "mrow"; b.dataset.i = i;
+        const cell = (k, txt) => `<span class="num${SCORED.includes(m.id) && sc[k] === best(k) ? " best" : ""}">${txt}</span>`;
+        b.innerHTML = `<span class="key">${i + 1}</span><span class="name">${m.label}${m.informed ? "<sup>†</sup>" : ""}${m.sub ? `<span class="sub">${m.sub}</span>` : ""}</span>` +
+          (sc ? cell("SDR", (sc.SDR < 0 ? "−" : "") + Math.abs(sc.SDR).toFixed(1)) + cell("STOI", sc.STOI.toFixed(2)) : `<span class="num">–</span><span class="num">–</span>`);
+        b.addEventListener("click", () => { state.method = i; select(true); });
+        box.appendChild(b);
+      });
+    }
+    function render(){
+      const mix = MIXTURES[state.mix], m = METHODS[state.method], on = playing();
+      document.querySelectorAll("#tabs .tab").forEach(b => b.setAttribute("aria-selected", +b.dataset.v === mix.talkers));
+      document.querySelectorAll("#snrs .tab").forEach(b => b.setAttribute("aria-selected", +b.dataset.v === mix.snr));
+      document.querySelectorAll(".talker").forEach(g => { const s = +g.dataset.q === state.talker; g.classList.toggle("sel", s); g.setAttribute("aria-pressed", s); });
+      document.querySelectorAll(".mrow").forEach(b => b.setAttribute("aria-pressed", +b.dataset.i === state.method));
+      $("app").classList.toggle("playing", on);
+      $("play").textContent = on ? "❚❚" : "▶"; $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+      $("nowm").textContent = m.label;
+      $("nowt").textContent = m.id === "input" ? `All ${mix.talkers} talkers and the ego-noise` : `Output for the talker at ${fmtAz(mix.azimuths[state.talker])}`;
+      const src = stem(mix, state.talker, m.id) + ".webp";
+      if($("specimg").getAttribute("src") !== src) $("specimg").setAttribute("src", src);
+    }
+    function tick(){
+      const d = (cur && cur.duration) || 10, t = cur ? cur.currentTime : 0;
+      $("head").style.left = `calc(${(100 * t / d).toFixed(2)}% - 1px)`;
+      const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+      $("time").textContent = `${f(t)} / ${f(d)}`;
+      if(playing() !== $("app").classList.contains("playing")) render();
+      requestAnimationFrame(tick);
+    }
+
+    // —— events ——
+    $("play").addEventListener("click", toggle);
+    let drag = false;
+    const at = e => { const r = $("spec").getBoundingClientRect(); seek((e.clientX - r.left) / r.width); };
+    $("spec").addEventListener("pointerdown", e => { drag = true; $("spec").setPointerCapture(e.pointerId); at(e); });
+    $("spec").addEventListener("pointermove", e => { if(drag) at(e); });
+    $("spec").addEventListener("pointerup", () => { drag = false; });
+    document.addEventListener("keydown", e => {
+      const el = e.target instanceof Element ? e.target : document.body;
+      if(el.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if(e.key === " "){ if(el.matches("button")) return; e.preventDefault(); toggle(); }
+      else if(/^[1-8]$/.test(e.key)){ state.method = +e.key - 1; select(true); }
+    });
+
+    buildTabs(); buildScene(); buildMethods(); select(false); requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
