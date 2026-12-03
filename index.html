@@ -20,6 +20,7 @@
     .authors{margin:0;color:#3b4252;font-size:.95rem}
     .affil{margin:0;color:var(--muted);font-size:.88rem}
     .lead{margin:1rem 0 0;color:#3b4252;max-width:70ch}
+    .tip{display:inline-block;margin:.7rem 0 0;padding:.25rem .7rem;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.88rem;font-weight:600}
 
     /* scenario tabs */
     .bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.6rem;margin:1.6rem 0 1.2rem}
@@ -104,7 +105,8 @@
       <h1>Prior-Informed Multichannel Nonnegative Matrix Factorisation for Multi-Talker Speech Enhancement on Unmanned Aerial Vehicles</h1>
       <p class="authors">Jin Xuan Teh, Michael Kingan &amp; Yusuke Hioka</p>
       <p class="affil">Acoustics &amp; Vibration Research Centre, University of Auckland, New Zealand</p>
-      <p class="lead">Several people speak at the same time while a microphone array on a hovering UAV records them under its own rotor noise. Pick a talker and a method to listen.</p>
+      <p class="lead">A microphone array on a hovering UAV records several people speaking at once, and the noise of its rotors is much louder than their speech. Select a talker and a method to hear the speech recovered for that talker.</p>
+      <p class="tip">Headphones are recommended</p>
     </header>
 
     <div class="bar">
@@ -147,12 +149,10 @@
     <section class="notes">
       <h2>About these samples</h2>
       <ul>
-        <li>Each mixture is a 10 s clip from the test set of the paper: speech convolved with impulse responses measured 3 m from the array, plus ego-noise recorded on a hovering UAV. Every talker is at the stated input SNR at microphone 1.</li>
-        <li>At −10 dB, each clip is one of the 12 test mixtures with that number of talkers. It was chosen by ear for sentences that are easy to follow. At −20 dB, the same clip is mixed again with the ego-noise 10 dB stronger.</li>
-        <li>The scores are averages over the 12 test mixtures with that number of talkers and input SNR, as in the paper.</li>
-        <li>Every method is given the talkers’ directions and a separate recording of the ego-noise, and gives one output per talker. This includes MAP-FCA and RC-FastMNMF.</li>
-        <li>All files are scaled to the same level for listening, and all spectrograms share one colour scale (brighter is louder). Headphones are recommended.</li>
-        <li>MAP-FCA: full-rank spatial covariance analysis with maximum a posteriori updates. RC-FastMNMF: rank-constrained FastMNMF. TF-MWF: time–frequency multichannel Wiener filter. NCM-LCMV: linearly constrained minimum variance beamformer using the prior noise covariance matrix. DFN3: DeepFilterNet3. SDR: signal-to-distortion ratio. STOI: short-time objective intelligibility.</li>
+        <li>Each clip is 10 s long: speech convolved with impulse responses measured 3 m from the array, plus ego-noise recorded on a hovering UAV. Every method is given the talkers’ directions and a separate recording of the ego-noise.</li>
+        <li>The −10 dB clips are test mixtures from the paper, chosen by ear for clear sentences. The −20 dB clips are the same mixtures with the ego-noise 10 dB stronger. The scores are the paper’s averages for each condition.</li>
+        <li>All files are scaled to the same level, and all spectrograms share one colour scale.</li>
+        <li>MAP-FCA: full-rank spatial covariance analysis with priors. RC-FastMNMF: rank-constrained FastMNMF. TF-MWF: time–frequency multichannel Wiener filter. NCM-LCMV: beamformer with nulls on the other talkers. DFN3: DeepFilterNet3. SDR: signal-to-distortion ratio. STOI: short-time objective intelligibility.</li>
       </ul>
     </section>
   </main>
